@@ -9,6 +9,19 @@ define('DB_NAME', getenv('DB_NAME') ?: 'bhims');
 define('DB_USER', getenv('DB_USER') ?: 'bhims_user');
 define('DB_PASS', getenv('DB_PASS') ?: '');
 define('APP_KEY', getenv('APP_KEY') ?: '');
+define('TURNSTILE_SITE_KEY', getenv('TURNSTILE_SITE_KEY') ?: '');
+define('TURNSTILE_SECRET_KEY', getenv('TURNSTILE_SECRET_KEY') ?: '');
+define('TURNSTILE_ALLOWED_HOSTNAMES', getenv('TURNSTILE_ALLOWED_HOSTNAMES') ?: '');
+define('SMTP_HOST', getenv('SMTP_HOST') ?: 'smtp.gmail.com');
+define('SMTP_PORT', (int)(getenv('SMTP_PORT') ?: 587));
+define('SMTP_USERNAME', getenv('SMTP_USERNAME') ?: '');
+define('SMTP_APP_PASSWORD', getenv('SMTP_APP_PASSWORD') ?: '');
+define('SMTP_FROM_EMAIL', getenv('SMTP_FROM_EMAIL') ?: SMTP_USERNAME);
+define('SMTP_FROM_NAME', getenv('SMTP_FROM_NAME') ?: 'BHIMS Security');
+define('ADMIN_OTP_TTL_MINUTES', 10);
+define('ADMIN_OTP_RESEND_COOLDOWN_SECONDS', 60);
+define('ADMIN_OTP_MAX_PER_USER_HOUR', 5);
+define('ADMIN_OTP_MAX_SYSTEM_HOUR', 20);
 
 if (APP_ENV === 'production') {
     if (DB_PASS === '' || in_array(DB_PASS, ['change_me', 'password', 'root'], true)) {
@@ -16,6 +29,11 @@ if (APP_ENV === 'production') {
         exit('Application configuration error.');
     }
     if (strlen(getenv('APP_KEY') ?: '') < 32) {
+        http_response_code(500);
+        exit('Application configuration error.');
+    }
+    // Production login must never run without server-side CAPTCHA verification.
+    if (TURNSTILE_SITE_KEY === '' || TURNSTILE_SECRET_KEY === '' || SMTP_USERNAME === '' || SMTP_APP_PASSWORD === '' || SMTP_FROM_EMAIL === '') {
         http_response_code(500);
         exit('Application configuration error.');
     }
@@ -45,7 +63,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'");
+header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com");
 
 if (APP_ENV === 'production') {
     ini_set('display_errors', '0');
