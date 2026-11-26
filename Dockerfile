@@ -1,14 +1,24 @@
 FROM php:8.2-apache
 
-# PHP MySQL extensions
-RUN docker-php-ext-install pdo pdo_mysql mysqli
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Install system libraries and tools required by PHP extensions and Composer.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libcurl4-openssl-dev \
+    libzip-dev \
+    pkg-config \
+    unzip \
+    && docker-php-ext-install pdo pdo_mysql mysqli curl zip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN a2enmod rewrite
 
-# Copy the whole app to /var/www/app.
-# Only public/ should be web-served; config/ and includes/ stay outside the web root.
+# Only public/ is exposed by Apache; application code remains outside the web root.
 COPY . /var/www/app
 
-# Point Apache's document root at the public/ folder
+RUN cd /var/www/app && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
 RUN rm -rf /var/www/html \
     && ln -s /var/www/app/public /var/www/html \
     && chown -R www-data:www-data /var/www/app

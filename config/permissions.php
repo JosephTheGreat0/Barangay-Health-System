@@ -1,11 +1,8 @@
 <?php
-// ---------------------------------------------------------
 // Role -> allowed module map.
-// 'admin' implicitly has access to everything (checked in code).
-// A user can only see/use modules listed for their role.
-// ---------------------------------------------------------
+// Admin-only User Management is enforced with requireRole(['admin']).
 return [
-    'admin'      => ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit'],
+    'admin'      => ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit','users'],
     'doctor'     => ['patients','appointments','referral','reports'],
     'nurse'      => ['patients','appointments','reports'],
     'bhw'        => ['patients','appointments','referral'],

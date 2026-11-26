@@ -35,6 +35,7 @@ CREATE TABLE users (
     role_id INT NOT NULL,
     staff_id INT NULL,                      -- link to staff record (nullable for pure admin accounts)
     full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(254) NULL UNIQUE,
     status ENUM('active','disabled') DEFAULT 'active',
     last_login TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -209,6 +210,20 @@ CREATE TABLE audit_log (
     ip_address VARCHAR(45),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- ---------------------------------------------------------
+-- ADMINISTRATOR EMAIL OTP
+-- ---------------------------------------------------------
+CREATE TABLE admin_login_otps (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL UNIQUE,
+    code_hash VARCHAR(255) NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_admin_login_otp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_admin_login_otp_expiry (expires_at)
 );
 
 -- ---------------------------------------------------------
