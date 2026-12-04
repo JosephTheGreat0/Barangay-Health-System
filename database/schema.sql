@@ -114,13 +114,15 @@ CREATE TABLE appointments (
     queue_number INT,
     scheduled_date DATE NOT NULL,
     scheduled_time TIME,
+    arrived_at DATETIME NULL,
     assigned_staff_id INT NULL,
     status ENUM('waiting','in-consultation','completed','cancelled','no-show') DEFAULT 'waiting',
     created_by INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     FOREIGN KEY (assigned_staff_id) REFERENCES staff(id),
-    FOREIGN KEY (created_by) REFERENCES users(id)
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    INDEX idx_appointments_arrived_at (arrived_at)
 );
 
 CREATE TABLE consultations (

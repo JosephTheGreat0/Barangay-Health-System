@@ -2,7 +2,7 @@
 // Role -> allowed module map.
 // Admin-only User Management is enforced with requireRole(['admin']).
 return [
-    'admin'      => ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit','users'],
+    'admin'      => ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit','users','analytics'],
     'doctor'     => ['patients','appointments','referral','reports'],
     'nurse'      => ['patients','appointments','reports'],
     'bhw'        => ['patients','appointments','referral'],

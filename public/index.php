@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../../includes/auth.php';
+require_once __DIR__ . '/../includes/auth.php';
 requireRole(['admin']);
 
 $pdo = getDB();
@@ -126,7 +126,7 @@ $accounts = $pdo->query(
      ORDER BY u.created_at DESC, u.id DESC'
 )->fetchAll();
 
-require __DIR__ . '/../../../includes/header.php';
+require __DIR__ . '/../includes/header.php';
 ?>
 <div class="section-heading">
     <div>
@@ -227,4 +227,4 @@ require __DIR__ . '/../../../includes/header.php';
     <span class="note-icon">✓</span>
     <span><strong>Account security</strong><small>Accounts are created active. Disabling an account prevents future sign-ins. Existing sessions should be signed out separately. Password reset and forced first-login password change are not included in this initial version.</small></span>
 </div>
-<?php require __DIR__ . '/../../../includes/footer.php'; ?>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
