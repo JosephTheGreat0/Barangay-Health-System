@@ -1,0 +1,41 @@
+# BHIMS - Git ignored files
+
+# Environment secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+*.log.*
+
+# Runtime / backups
+*.sql
+*.sql.gz
+*.bak
+*.backup
+*.tmp
+
+# IDE / OS
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# Composer / dependencies
+vendor/
+
+# Node (if frontend tooling added later)
+node_modules/
+
+# Docker / build artifacts
+docker-compose.override.yml
+
+# Tests
+tests/
+
+# Local database dumps not intended for the repo
+bhims_backup_*.sql
+bhims_before_*.sql

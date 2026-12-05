@@ -12,3 +12,7 @@ vendor
 tests
 docs
 README.md
+
+/ai-service
+bhims_backup_before_otp.sql
+smtp_test.php

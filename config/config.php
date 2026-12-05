@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 // BHIMS configuration. Production secrets must be supplied through environment variables.
 define('APP_NAME', 'Barangay Health Information & Management System');
+date_default_timezone_set('Asia/Manila');
 define('APP_ENV', getenv('APP_ENV') ?: 'development');
 define('DB_HOST', getenv('DB_HOST') ?: 'db');
 define('DB_NAME', getenv('DB_NAME') ?: 'bhims');
 define('DB_USER', getenv('DB_USER') ?: 'bhims_user');
 define('DB_PASS', getenv('DB_PASS') ?: '');
+define('AI_SERVICE_URL', rtrim(getenv('AI_SERVICE_URL') ?: 'http://ai:8000', '/'));
 define('APP_KEY', getenv('APP_KEY') ?: '');
 define('TURNSTILE_SITE_KEY', getenv('TURNSTILE_SITE_KEY') ?: '');
 define('TURNSTILE_SECRET_KEY', getenv('TURNSTILE_SECRET_KEY') ?: '');
@@ -47,6 +49,7 @@ function getDB(): PDO {
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+08:00'",
         ]);
     }
     return $pdo;
