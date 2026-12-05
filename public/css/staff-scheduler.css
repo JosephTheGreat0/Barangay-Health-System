@@ -1,0 +1,115 @@
+/* BHIMS professional staff scheduler */
+.scheduler-page{max-width:1500px;margin:0 auto;color:var(--text,#173042)}
+.scheduler-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:8px 0 24px}
+.scheduler-heading h1{font-size:clamp(1.6rem,2.5vw,2.15rem);margin:4px 0 6px;letter-spacing:-.035em}
+.scheduler-heading p{margin:0}
+.scheduler-heading .eyebrow,.schedule-modal .eyebrow{font-size:.68rem;font-weight:800;letter-spacing:.14em;color:#238878}
+.muted{color:#758496;font-size:.88rem}
+.heading-actions,.week-navigation,.status-legend,.review-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn{border:1px solid #dce5e9;border-radius:10px;padding:10px 15px;font-weight:700;font-size:.86rem;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;color:#244354}
+.btn-primary{background:#168477;color:#fff;border-color:#168477}
+.btn-primary:hover{background:#116e64}
+.btn-publish{background:#183f56;color:#fff;border-color:#183f56}
+.btn-light:hover{border-color:#168477;color:#14786e}
+.scheduler-alert{padding:13px 16px;border-radius:11px;margin:12px 0;font-size:.9rem}
+.alert-error{background:#fff1f0;border:1px solid #ffd3ce;color:#a52d26}
+.alert-success{background:#edf9f4;border:1px solid #ccebdd;color:#176d50}
+.scheduler-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.week-navigation strong{margin-left:8px;font-size:.95rem}
+.status-legend{font-size:.72rem;color:#718092}
+.status-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:8px}
+.draft-dot{background:#e5a33a}.review-dot{background:#7184ce}.approved-dot{background:#299b77}.published-dot{background:#168477}.conflict-dot{background:#d65353}
+.calendar-scroll{overflow-x:auto;border:1px solid #e4eaee;border-radius:15px;background:#fff;box-shadow:0 4px 18px rgba(20,52,70,.045)}
+.week-calendar{display:grid;grid-template-columns:190px repeat(7,minmax(118px,1fr));min-width:1050px}
+.calendar-corner,.day-heading{height:62px;background:#f7fafb;border-bottom:1px solid #e8eef1;padding:12px;display:flex;flex-direction:column;justify-content:center}
+.calendar-corner{font-size:.65rem;letter-spacing:.1em;color:#82919c;font-weight:800;border-right:1px solid #e8eef1}
+.day-heading{align-items:center;border-right:1px solid #edf1f3;color:#506575;font-size:.85rem}
+.day-heading span{font-size:.72rem;color:#8795a0;margin-top:3px}
+.day-heading.is-today{background:#eaf7f4;color:#12786e}
+.staff-label{min-height:90px;padding:17px 13px;border-right:1px solid #e8eef1;border-bottom:1px solid #e8eef1;display:flex;flex-direction:column;justify-content:center;gap:4px;background:#fbfcfd}
+.staff-label b{font-size:.82rem;color:#294456}
+.staff-label span{font-size:.7rem;color:#82919c}
+.calendar-cell{min-height:90px;padding:6px;border-right:1px solid #edf1f3;border-bottom:1px solid #e8eef1;position:relative;background:#fff;cursor:pointer;transition:background .15s}
+.calendar-cell:hover{background:#f6fbfa}
+.shift-note{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;border:1px solid transparent;border-radius:8px;padding:8px;margin:2px 0 5px;cursor:pointer;box-shadow:0 2px 5px rgba(20,45,60,.06);font:inherit;min-width:0}
+.shift-note strong{font-size:.72rem;font-weight:800}
+.shift-note span{font-size:.68rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.shift-note em{font-size:.61rem;font-style:normal;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.status-draft{background:#fff5d9;border-color:#f3dfaa;color:#79551a}
+.status-review{background:#edf0ff;border-color:#d8defb;color:#465b9c}
+.status-approved{background:#e8f6ee;border-color:#c9e8d5;color:#236c4a}
+.status-published{background:#e4f4f1;border-color:#c7e7e1;color:#176d65}
+.shift-note.has-conflict{outline:2px solid #d9534f;outline-offset:1px}
+.shift-note.has-conflict em,.inline-warning{color:#b52f2c}
+.calendar-empty{grid-column:1/-1;padding:35px;text-align:center;color:#81909b}
+.scheduler-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0}
+.scheduler-stats article,.scheduler-panel{background:#fff;border:1px solid #e5ebee;border-radius:14px;box-shadow:0 4px 18px rgba(20,52,70,.035)}
+.scheduler-stats article{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.scheduler-stats article span{font-size:.75rem;color:#7c8b96;font-weight:650}
+.scheduler-stats article b{font-size:1.5rem;color:#203f50}
+.text-danger{color:#c13c38!important}
+.scheduler-panel{padding:20px;margin:16px 0}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.panel-heading h2{font-size:1.05rem;margin:0 0 4px;color:#203f50}
+.panel-heading p{font-size:.78rem;color:#82909b;margin:0}
+.coverage-form{display:grid;grid-template-columns:1.1fr 1fr .8fr auto;gap:10px;align-items:end;padding:14px;background:#f7fafb;border-radius:11px}
+.coverage-form label,.schedule-modal label{display:flex;flex-direction:column;gap:6px;font-size:.76rem;font-weight:700;color:#536a78}
+.coverage-form input,.coverage-form select,.schedule-modal input,.schedule-modal select,.schedule-modal textarea{width:100%;border:1px solid #dce5e9;border-radius:8px;padding:10px 11px;background:#fff;color:#203b4a;font:inherit;font-size:.85rem}
+.coverage-list{margin-top:12px}
+.coverage-row{display:flex;justify-content:space-between;align-items:center;padding:12px 3px;border-bottom:1px solid #edf1f3;gap:10px}
+.coverage-row>div{display:flex;flex-direction:column;gap:3px}
+.coverage-row b{font-size:.8rem;color:#314d5c}
+.coverage-row span{font-size:.72rem;color:#81909a}
+.coverage-state{padding:6px 9px;border-radius:20px;font-weight:800;white-space:nowrap}
+.coverage-state.coverage-ok{background:#e8f6ee;color:#236c4a}
+.coverage-state.coverage-short{background:#fff1dd;color:#95611c}
+.table-scroll{overflow-x:auto}
+.schedule-table{width:100%;border-collapse:collapse;min-width:800px}
+.schedule-table th{background:#f7fafb;color:#71818d;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:11px 9px}
+.schedule-table td{padding:12px 9px;border-bottom:1px solid #edf1f3;font-size:.78rem;color:#435b69}
+.schedule-status{display:inline-block;padding:5px 8px;border-radius:20px;font-size:.65rem;font-weight:800;text-transform:capitalize}
+.schedule-status.status-draft{background:#fff5d9;color:#79551a}.schedule-status.status-review{background:#edf0ff;color:#465b9c}.schedule-status.status-approved{background:#e8f6ee;color:#236c4a}.schedule-status.status-published{background:#e4f4f1;color:#176d65}
+.inline-warning{display:block;font-size:.65rem;font-weight:800;margin-top:4px}
+.link-button{background:none;border:0;color:#147c72;font-weight:800;cursor:pointer;padding:3px 5px;font-size:.75rem}
+.danger-link{color:#bd4944}
+.review-actions{justify-content:flex-end;margin-top:15px}
+.empty-cell{text-align:center!important;padding:28px!important;color:#8795a0!important}
+.hidden-form{display:none!important}
+.schedule-modal-backdrop{display:none;position:fixed;inset:0;background:rgba(12,34,46,.48);z-index:1000;align-items:center;justify-content:center;padding:18px}
+.schedule-modal-backdrop.is-open{display:flex}
+.schedule-modal{width:min(560px,100%);background:#fff;border-radius:17px;padding:23px;box-shadow:0 24px 70px rgba(10,32,44,.25);max-height:92vh;overflow:auto}
+.modal-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.modal-top h2{font-size:1.25rem;margin-top:3px;color:#203f50}
+.modal-close{border:0;background:#f1f5f6;border-radius:50%;width:34px;height:34px;font-size:1.3rem;cursor:pointer;color:#49606d}
+.schedule-modal form{display:flex;flex-direction:column;gap:13px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-hint{font-size:.72rem;line-height:1.5;color:#7b8b95;background:#f6f9fa;padding:10px;border-radius:8px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+@media(max-width:850px){.scheduler-heading{align-items:flex-start;flex-direction:column}.scheduler-stats{grid-template-columns:repeat(2,1fr)}.coverage-form{grid-template-columns:1fr 1fr}.status-legend{width:100%}}
+@media(max-width:520px){.scheduler-stats{grid-template-columns:1fr 1fr}.coverage-form,.modal-grid{grid-template-columns:1fr}.scheduler-panel{padding:14px}.review-actions{justify-content:stretch}.review-actions .btn{flex:1}.heading-actions{width:100%}.heading-actions .btn{flex:1}}
+@media print{.sidebar,.topbar,.heading-actions,.scheduler-toolbar,.coverage-form,.review-actions,.schedule-modal-backdrop{display:none!important}.scheduler-page{max-width:none}.calendar-scroll,.scheduler-panel{box-shadow:none;break-inside:avoid}}
+
+.status-rejected{background:#fff0ed;border-color:#f5d0c8;color:#a44738}.schedule-status.status-rejected{background:#fff0ed;color:#a44738}.rejected-dot{background:#d56b59}
+
+
+/* Final visual polish: consistent BHIMS enterprise styling */
+.scheduler-page{font-family:inherit}
+.scheduler-heading{padding-bottom:4px}
+.scheduler-heading h1{font-weight:800;color:#18394a}
+.scheduler-panel{border-radius:16px;border-color:#e3eaed}
+.panel-heading h2{font-weight:750;letter-spacing:-.015em}
+.week-calendar{background:#fff}
+.calendar-corner,.day-heading{position:sticky;top:0;z-index:2}
+.staff-label{position:sticky;left:0;z-index:1;box-shadow:1px 0 0 #e8eef1}
+.calendar-corner{left:0;z-index:3}
+.shift-note{position:relative;transition:transform .15s ease,box-shadow .15s ease}
+.shift-note:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(20,45,60,.12)}
+.shift-note:focus-visible,.btn:focus-visible,.link-button:focus-visible{outline:3px solid rgba(22,132,119,.25);outline-offset:2px}
+.scheduler-stats article{border-radius:13px}
+.scheduler-stats article b{font-weight:800;letter-spacing:-.03em}
+.schedule-table tbody tr:hover{background:#f8fbfb}
+.schedule-table th:first-child,.schedule-table td:first-child{padding-left:14px}
+.coverage-row:last-child{border-bottom:0}
+.schedule-modal{border:1px solid rgba(255,255,255,.75)}
+.schedule-modal input:focus,.schedule-modal select:focus,.schedule-modal textarea:focus,.coverage-form input:focus,.coverage-form select:focus{outline:3px solid rgba(22,132,119,.14);border-color:#168477}
+@media(prefers-reduced-motion:reduce){.shift-note{transition:none}.shift-note:hover{transform:none}}

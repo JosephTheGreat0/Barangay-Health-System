@@ -1,0 +1,74 @@
+BHIMS FINANCIAL CONTROLS UPGRADE
+================================
+
+WHAT CHANGED
+- Replaces direct manual expense entry with an expense-request workflow.
+- Adds administrator-managed budget allocations.
+- A request must be submitted before purchase and approved by an administrator.
+- The requester uploads a JPG, PNG or PDF receipt (maximum 5 MB) and enters the actual amount paid.
+- An administrator verifies the receipt; only then is the expense posted to the financial ledger.
+- Actual expense cannot exceed the approved amount. Additional spending requires a new request.
+- Donation entry is explicitly labeled Donation, not Income.
+- Existing payroll ledger posting is preserved.
+- Direct inventory stock-in purchase-cost posting is blocked; submit and obtain approval through Financial Management first.
+- Existing ledger rows are not deleted or rewritten.
+- Existing `bookkeeper` role remains unchanged.
+
+IMPORTANT ROLE RULES
+- `bookkeeper` and `admin` can access Financial Management.
+- Admin creates budget allocations and makes approval/rejection decisions.
+- A user cannot approve their own request.
+- The requester who submitted an approved request must upload its receipt.
+- Only the admin can verify a receipt and post the expense to the ledger.
+- Receipt files are stored outside the public web directory and served through an authenticated endpoint.
+
+INSTALLATION (WINDOWS POWERSHELL)
+1. Extract this ZIP over a copy of your current BHIMS project. Do not overwrite your .env.
+2. Open PowerShell in the project folder (where docker-compose.yml is located).
+3. Back up your current database using the app's database account:
+
+   docker compose exec -T db sh -c 'exec mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' > .\bhims_before_financial_upgrade.sql
+
+   Check that the file exists and has a non-zero size:
+   Get-Item .\bhims_before_financial_upgrade.sql
+
+   Keep this backup private. Do not upload or share it.
+
+4. Apply the new migration to the existing database:
+
+   docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < .\database\migrations\008_financial_controls.sql
+
+   The command uses the existing BHIMS database user from the running DB container. It does not require the MySQL root password.
+
+5. Rebuild and restart the app:
+
+   docker compose up -d --build
+
+   Do not use `docker compose down -v`. Never delete the database volume.
+
+6. Check PHP syntax and services:
+
+   docker compose exec app php -l /var/www/app/public/modules/financial/index.php
+   docker compose exec app php -l /var/www/app/public/modules/financial/receipt.php
+   docker compose ps
+
+7. Open:
+   http://localhost:8080/modules/financial/index.php
+
+TEST WITH TEST DATA FIRST
+- Sign in as admin and create a small test budget.
+- Sign in as bookkeeper and submit a small test expense request.
+- Sign in as admin and approve it.
+- Sign in as the same bookkeeper and upload a test receipt and actual amount.
+- Sign in as admin, open the receipt and verify it.
+- Confirm exactly one expense ledger entry appears.
+- Test a request that exceeds the remaining budget; it should be rejected.
+- Test an amount higher than the approved amount; liquidation should be rejected.
+- Test that an admin cannot approve their own request.
+
+IMPORTANT LIMITATIONS / NEXT CONTROLS
+- This workflow is a practical application-level control, not a guarantee against collusion, forged receipts, or altered supplier documents.
+- For stronger transparency, retain original paper receipts, use sequential purchase/acknowledgment references, require independent review, and periodically reconcile bank/cash records against donations and ledger entries.
+- Existing historical expenses remain as they were. They are not retroactively converted into requests.
+- Payroll remains posted by the existing payroll approval flow; it is not converted into a purchase request.
+- For inventory purchases, request approval first, then record stock-in with purchase cost set to zero in Inventory to prevent a duplicate direct ledger posting. The verified financial request creates the expense entry.

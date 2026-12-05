@@ -1,0 +1,86 @@
+BHIMS FIXED PACKAGE — INSTALLATION AND SMTP NOTES
+================================================
+
+1) USE ONE PROJECT FOLDER
+-------------------------
+Extract this ZIP to a single folder, for example:
+C:\Users\JOSEPH\Desktop\bhims
+
+Open that exact folder in VS Code. Open PowerShell in that folder (the folder
+that contains docker-compose.yml). Do not run Docker Compose from an older
+copy in Downloads while editing another copy in Desktop.
+
+2) CREATE YOUR PRIVATE .env
+---------------------------
+Copy .env.example to .env in the project root, beside docker-compose.yml.
+Fill in DB_PASS, DB_ROOT_PASS, APP_KEY, and the SMTP values.
+
+For Gmail:
+- SMTP_USERNAME: the Gmail account used to create the App Password.
+- SMTP_APP_PASSWORD: Google's 16-character App Password, not the normal Gmail password.
+- SMTP_FROM_EMAIL: normally the same Gmail address.
+- Remove spaces from the App Password if Google displays it in groups.
+- Never put the real .env in a ZIP or send it to anyone.
+
+3) REBUILD THE APP
+------------------
+From the project root:
+    docker compose config
+    docker compose up -d --build
+
+The database uses the named volume bhims_db_data. Do NOT use `docker compose down -v`.
+This package does not include or replace your existing .env or database volume.
+
+4) VERIFY THE ACTUAL RUNNING CONTAINER
+--------------------------------------
+    docker compose ps
+    docker compose exec app php -l /var/www/app/public/index.php
+    docker compose exec app ls -l /var/www/app/includes/auth.php
+
+The corrected public/index.php in this package loads auth.php with:
+    require_once dirname(__DIR__) . '/includes/auth.php';
+
+If the browser still shows the old ../../../includes/auth.php path, the running
+container is not using this extracted project. Check the PowerShell prompt path
+and run Compose from the folder containing this package's docker-compose.yml.
+A browser address bar is not a place to enter a Windows file path.
+
+5) CHECK SMTP VARIABLES WITHOUT SHOWING SECRET VALUES
+-----------------------------------------------------
+    docker compose exec app php -r "foreach (['SMTP_HOST','SMTP_PORT','SMTP_USERNAME','SMTP_APP_PASSWORD','SMTP_FROM_EMAIL','SMTP_FROM_NAME'] as `$k) { echo `$k . ': ' . (getenv(`$k) ? 'CONFIGURED' : 'MISSING') . PHP_EOL; }"
+
+Expected: all six entries say CONFIGURED.
+
+6) CHECK OTP DELIVERY ERRORS
+----------------------------
+After attempting administrator login, inspect:
+    docker compose logs --tail=150 app
+
+The mailer now writes failure details to the container error log and does not
+echo SMTP protocol debug output into the public login page.
+
+Common Gmail checks:
+- 2-Step Verification must be enabled for the Google account.
+- Generate a new App Password for BHIMS.
+- Use the App Password in SMTP_APP_PASSWORD.
+- Confirm SMTP_USERNAME and SMTP_FROM_EMAIL match the Gmail account.
+- Check Spam and Gmail security notifications.
+- Wait for BHIMS OTP rate limits before retrying (60-second cooldown; hourly limits).
+
+7) CLOUDFLARE TUNNEL
+--------------------
+Start the app first and verify http://localhost:8080 works.
+Then, in a separate PowerShell window:
+    cloudflared tunnel --url http://127.0.0.1:8080
+
+Keep that terminal window open while using the temporary Quick Tunnel URL.
+For a stable public deployment, use a named Cloudflare Tunnel and configure
+the published hostname to route to http://localhost:8080.
+
+SECURITY
+--------
+- Keep .env private and outside public web root.
+- Do not use development settings for a real production health system.
+- Before production, configure a strong APP_KEY, strong DB passwords,
+  Cloudflare Turnstile site/secret keys and allowed hostname.
+- Use fictional data for demonstrations; protect real patient and staff data.

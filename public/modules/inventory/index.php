@@ -23,6 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'txn')
     if ($itemId < 1 || $qty < 1 || !in_array($type, ['stock-in','stock-out'], true) || $recordCost === false || $recordCost < 0) {
         http_response_code(400); exit('Invalid inventory transaction.');
     }
+    if ($type === 'stock-in' && $recordCost > 0) {
+        http_response_code(400);
+        exit('Purchase costs must first go through Financial Management: submit an expense request, obtain administrator approval, then record the stock-in. Do not enter a direct purchase expense here.');
+    }
     $pdo->beginTransaction();
     try {
         $lock = $pdo->prepare("SELECT quantity_on_hand FROM inventory_items WHERE id=? FOR UPDATE");
@@ -35,10 +39,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'txn')
         $pdo->prepare("INSERT INTO inventory_transactions (item_id,txn_type,quantity,reference_note,performed_by) VALUES (?,?,?,?,?)")
             ->execute([$itemId,$type,$qty,substr(trim($_POST['reference_note'] ?? ''),0,255),$user['id']]);
 
-        if ($type === 'stock-in' && $recordCost > 0) {
-            $pdo->prepare("INSERT INTO financial_transactions (txn_type,category,amount,description,reference_module,reference_id,transaction_date,recorded_by) VALUES ('expense','Supply Purchase',?,?,'inventory',?,CURDATE(),?)")
-                ->execute([$recordCost, "Stock-in: " . substr(trim($_POST['reference_note'] ?? ''),0,180), $itemId, $user['id']]);
-        }
         logAction('UPDATE','inventory',$itemId,"$type of $qty units");
         $pdo->commit();
         $msg = 'Stock transaction recorded.';
@@ -87,8 +87,8 @@ require __DIR__ . '/../../../includes/header.php';
             </div>
             <div><label>Type</label><select name="txn_type"><option value="stock-in">Stock In</option><option value="stock-out">Stock Out</option></select></div>
             <div><label>Quantity</label><input type="number" name="quantity" required min="1"></div>
-            <div><label>Reference/Note</label><input name="reference_note" placeholder="e.g. Dispensed to patient / PO#123"></div>
-            <div><label>Cost if Purchase (₱, optional)</label><input type="number" step="0.01" name="record_cost" value="0"></div>
+            <div><label>Reference/Note</label><input name="reference_note" placeholder="Approved expense request # / dispensing note"></div>
+            <div><label>Purchase cost (₱) — use Financial Request first</label><input type="number" step="0.01" name="record_cost" value="0"></div>
         </div>
         <button type="submit">Record Transaction</button>
     </form>

@@ -7,6 +7,8 @@ services:
       - "127.0.0.1:8080:80"
     environment:
       APP_ENV: ${APP_ENV:-development}
+      AI_SERVICE_URL: http://ai:8000
+      TZ: Asia/Manila
       DB_HOST: db
       DB_NAME: bhims
       DB_USER: bhims_user
@@ -23,12 +25,24 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      ai:
+        condition: service_started
+
+  ai:
+    build: ./ai-service
+    container_name: bhims_ai
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Manila
+    expose:
+      - "8000"
 
   db:
     image: mysql:8.0
     container_name: bhims_db
     restart: unless-stopped
     environment:
+      TZ: Asia/Manila
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:?Set DB_ROOT_PASS in .env}
       MYSQL_DATABASE: bhims
       MYSQL_USER: bhims_user
