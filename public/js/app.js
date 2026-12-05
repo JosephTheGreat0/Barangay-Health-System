@@ -16,13 +16,25 @@
         themeButton.innerHTML = '<span class="theme-glyph">' + (dark ? '☀' : '☾') + '</span>';
         themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
     }
-    updateThemeIcon();
-    if (themeButton) themeButton.addEventListener('click', function () {
-        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        try { localStorage.setItem('bhims-theme', next); } catch (e) {}
-        updateThemeIcon();
-    });
+    
+function updateThemeIcon() {
+    if (!themeButton) return;
+
+    var dark = root.getAttribute('data-theme') === 'dark';
+
+    themeButton.innerHTML =
+        '<span class="theme-glyph" aria-hidden="true">' +
+        (dark ? '☀' : '☾') +
+        '</span>';
+
+    themeButton.setAttribute(
+        'aria-label',
+        dark ? 'Switch to light mode' : 'Switch to dark mode'
+    );
+
+    themeButton.setAttribute('aria-pressed', dark ? 'true' : 'false');
+}
+    
 
     function closeNav() {
         if (nav) nav.classList.remove('open');

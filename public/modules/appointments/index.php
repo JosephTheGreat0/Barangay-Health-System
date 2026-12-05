@@ -12,10 +12,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add')
     if ($visitType === 'walk-in') {
         $queueNo = (int)$pdo->query("SELECT COALESCE(MAX(queue_number),0)+1 n FROM appointments WHERE scheduled_date = CURDATE()")->fetch()['n'];
     }
-    $stmt = $pdo->prepare("INSERT INTO appointments (patient_id,visit_type,queue_number,scheduled_date,scheduled_time,assigned_staff_id,created_by) VALUES (?,?,?,?,?,?,?)");
-    $stmt->execute([$_POST['patient_id'],$visitType,$queueNo,$_POST['scheduled_date'],$_POST['scheduled_time'] ?: null,$_POST['assigned_staff_id'] ?: null,$user['id']]);
+    $stmt = $pdo->prepare("INSERT INTO appointments (patient_id,visit_type,queue_number,scheduled_date,scheduled_time,arrived_at,assigned_staff_id,created_by) VALUES (?,?,?,?,?,IF(?='walk-in' AND ?=CURDATE(),NOW(),NULL),?,?)");
+    $stmt->execute([$_POST['patient_id'],$visitType,$queueNo,$_POST['scheduled_date'],$_POST['scheduled_time'] ?: null,$visitType,$_POST['scheduled_date'],$_POST['assigned_staff_id'] ?: null,$user['id']]);
     logAction('CREATE','appointments',$pdo->lastInsertId(),"Added $visitType for patient #{$_POST['patient_id']}");
     $msg = 'Entry added to queue.';
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'check_in') {
+    $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT) ?: 0;
+    if ($id < 1) { http_response_code(400); exit('Invalid appointment.'); }
+    $stmt = $pdo->prepare("UPDATE appointments SET arrived_at = NOW() WHERE id = ? AND scheduled_date = CURDATE() AND arrived_at IS NULL AND status NOT IN ('cancelled','no-show')");
+    $stmt->execute([$id]);
+    if ($stmt->rowCount() > 0) {
+        logAction('UPDATE', 'appointments', $id, 'Client arrival recorded.');
+    }
+    header('Location: /modules/appointments/index.php');
+    exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'status') {
@@ -68,16 +80,25 @@ require __DIR__ . '/../../../includes/header.php';
 
 <div class="table-wrap">
 <table>
-<tr><th>#</th><th>Type</th><th>Patient</th><th>Time</th><th>Assigned Staff</th><th>Status</th><th>Actions</th></tr>
+<tr><th>#</th><th>Type</th><th>Patient</th><th>Scheduled Time</th><th>Actual Arrival</th><th>Assigned Staff</th><th>Status</th><th>Actions</th></tr>
 <?php foreach ($queue as $q): ?>
 <tr>
     <td><?= $q['visit_type'] === 'walk-in' ? '#'.$q['queue_number'] : '-' ?></td>
     <td><?= htmlspecialchars($q['visit_type']) ?></td>
     <td><?= htmlspecialchars($q['patient_name']) ?></td>
     <td><?= htmlspecialchars($q['scheduled_time'] ?? '') ?></td>
+    <td><?= !empty($q['arrived_at']) ? htmlspecialchars(date('g:i A', strtotime($q['arrived_at']))) : '<span class="muted">Not checked in</span>' ?></td>
     <td><?= htmlspecialchars($q['staff_name'] ?? 'Unassigned') ?></td>
     <td><?= htmlspecialchars($q['status']) ?></td>
     <td>
+        <?php if (empty($q['arrived_at']) && $q['status'] !== 'cancelled' && $q['status'] !== 'no-show'): ?>
+        <form method="post" style="display:inline">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="check_in">
+            <input type="hidden" name="id" value="<?= (int)$q['id'] ?>">
+            <button type="submit" class="btn">Check In</button>
+        </form>
+        <?php endif; ?>
         <?php if ($q['status'] !== 'completed'): ?>
         <?php foreach (['in-consultation'=>'In Consult','completed'=>'Complete','no-show'=>'No-show'] as $nextStatus=>$label): ?>
         <form method="post" style="display:inline">

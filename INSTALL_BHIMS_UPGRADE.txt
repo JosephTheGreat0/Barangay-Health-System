@@ -1,0 +1,132 @@
+BHIMS UPGRADE — INSTALLATION GUIDE
+=================================
+
+WHAT THIS PACKAGE ADDS
+----------------------
+1. AI Peak-Hour Analytics page (admin only).
+2. Actual client-arrival tracking in the appointments queue.
+3. Walk-in clients scheduled for today are timestamped when added to the queue.
+4. Scheduled appointments can be checked in with a Check In button.
+5. Historical arrival summaries by hour, weekday, and month.
+6. A local Random Forest machine-learning forecasting service that estimates client counts for the next 7 days.
+7. One MySQL database (bhims) with separate tables per module, preserving the Option B architecture.
+8. Existing admin User Management remains available. Admin can create employee accounts and assign existing roles.
+
+IMPORTANT BEFORE INSTALLING
+---------------------------
+- Make a database backup first.
+- Keep your existing .env file. This ZIP intentionally does NOT contain .env or .env.example.
+- Extract/merge these files into your EXISTING BHIMS project folder, not a new folder. This keeps the existing Docker Compose project name and named database volume.
+- When Windows asks whether to replace files, replace the files included in this package.
+- Do not delete your Docker database volume. Never run: docker compose down -v
+- The migration must be run once. Do not run it a second time after arrived_at exists.
+- Historical appointments are not assigned fake arrival times. Only new check-ins count in arrival analytics.
+
+ASSUMED PROJECT FOLDER
+----------------------
+C:\Users\JOSEPH\Desktop\bhims
+
+STEP 1 — OPEN POWERSHELL IN THE EXISTING PROJECT
+------------------------------------------------
+cd C:\Users\JOSEPH\Desktop\bhims
+
+STEP 2 — BACK UP THE DATABASE
+-----------------------------
+docker compose exec db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > bhims_before_ai_upgrade.sql
+
+Keep this backup private. It may contain personal health information. Do not upload or share it.
+
+STEP 3 — BUILD AND START THE APPLICATION + LOCAL AI SERVICE
+------------------------------------------------------------
+docker compose up -d --build
+
+This builds the PHP application and a separate Python/scikit-learn AI container. The AI service is only exposed inside the Docker network; it is not published to the public internet.
+
+STEP 4 — APPLY THE DATABASE MIGRATION (ONCE ONLY)
+--------------------------------------------------
+Get-Content -Raw .\database\migrations\006_visit_arrival_tracking.sql | docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+
+If you see an error that arrived_at already exists, do not rerun the migration. Check the table with:
+
+docker compose exec db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SHOW COLUMNS FROM appointments LIKE '\''arrived_at'\'';"'
+
+STEP 5 — RESTART THE APP
+-------------------------
+docker compose restart app
+
+STEP 6 — CHECK CONTAINERS
+--------------------------
+docker compose ps
+
+docker compose logs --tail=80 app
+docker compose logs --tail=80 ai
+
+STEP 7 — OPEN BHIMS
+--------------------
+http://localhost:8080
+
+Sign in with your existing administrator account. Open:
+
+http://localhost:8080/modules/analytics/index.php
+
+The analytics page is administrator-only. Employee account creation remains under User Management.
+
+ADMIN ACCOUNT CREATION (ONLY IF YOU NEED A NEW ADMIN)
+-----------------------------------------------------
+The existing CLI script is retained. Set your own values; do not paste real credentials into chat.
+
+$env:BHIMS_ADMIN_USERNAME = "youradmin"
+$env:BHIMS_ADMIN_NAME = "Your Administrator Name"
+$env:BHIMS_ADMIN_EMAIL = "you@example.com"
+$env:BHIMS_ADMIN_PASSWORD = "Use-A-Unique-Password-At-Least-14-Chars"
+docker compose exec -e BHIMS_ADMIN_USERNAME -e BHIMS_ADMIN_NAME -e BHIMS_ADMIN_EMAIL -e BHIMS_ADMIN_PASSWORD app php /var/www/app/database/create_admin.php
+Remove-Item Env:BHIMS_ADMIN_USERNAME,Env:BHIMS_ADMIN_NAME,Env:BHIMS_ADMIN_EMAIL,Env:BHIMS_ADMIN_PASSWORD
+
+Use your existing administrator if possible. Admin creation requires an unused username and email.
+
+CLOUDFLARE QUICK TUNNEL
+-----------------------
+Keep Docker running. Open a SECOND PowerShell window and run:
+
+cloudflared tunnel --url http://localhost:8080
+
+Cloudflare will display a temporary https://...trycloudflare.com address. Open that address to access BHIMS remotely. The quick-tunnel address changes when you stop and restart the tunnel. Keep this terminal window open while using the tunnel; press Ctrl+C to stop it.
+
+For a persistent hostname, configure a named Cloudflare Tunnel in your Cloudflare account and route it to http://localhost:8080. Do not expose the MySQL or AI service ports publicly.
+
+HOW THE ARRIVAL TRACKING WORKS
+------------------------------
+- A walk-in added for today's date is recorded with the current database time.
+- A scheduled appointment is recorded only when staff clicks Check In.
+- The system uses arrived_at for analytics, not scheduled_time.
+- Old appointments are not backfilled because their actual arrival time is unknown.
+
+HOW THE AI FORECAST WORKS
+-------------------------
+- PHP sends daily aggregate counts only to the internal AI container.
+- No patient names, diagnoses, phone numbers, or other personal details are sent.
+- The local Python service trains a RandomForestRegressor on daily arrival counts and calendar/lag features.
+- It forecasts the next 7 days.
+- It requires at least 28 calendar days and 30 actual arrivals; the model needs sufficient samples to train.
+- Forecasts are estimates for planning, not guaranteed counts. More complete data improves reliability.
+- Peak hour/day/month statistics can display before the ML forecast becomes available, as long as arrival data exists.
+
+OPTION B DATABASE DESIGN
+------------------------
+The system retains one database named bhims. Each functional module owns its related tables (patients, appointments, consultations, referrals, inventory, financial_transactions, staff, payroll, users, audit_log, etc.). This avoids duplicated patient identities and allows related modules to use foreign keys and transactions.
+
+TROUBLESHOOTING
+---------------
+1. If docker compose fails due to missing DB_PASS or DB_ROOT_PASS, confirm your existing .env is in this same project folder. Do not replace it with a new blank .env.
+2. If the AI forecast says service unavailable:
+   docker compose ps
+   docker compose logs --tail=100 ai
+   docker compose up -d --build ai
+3. If analytics returns an SQL error mentioning arrived_at, apply migration 006 once.
+4. If analytics shows no arrival data, add a fictional walk-in for today or check in a scheduled appointment.
+5. If the page gives 403, sign in as admin. The analytics module is intentionally admin-only.
+6. Do not use docker compose down -v. It can delete the named MySQL volume.
+
+PRIVACY / PRODUCTION NOTE
+-------------------------
+Use fictional records for demonstrations. Protect real patient information. Before production deployment, use HTTPS, strong secrets, Cloudflare Access or an equivalent access policy, and regular encrypted backups. A Quick Tunnel is temporary and is not a production hosting strategy.
