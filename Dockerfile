@@ -19,7 +19,10 @@ COPY . /var/www/app
 
 RUN cd /var/www/app && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-RUN rm -rf /var/www/html \
+RUN mkdir -p /var/www/app/storage/financial_receipts \
+    && chown -R www-data:www-data /var/www/app/storage \
+    && chmod 750 /var/www/app/storage /var/www/app/storage/financial_receipts \
+    && rm -rf /var/www/html \
     && ln -s /var/www/app/public /var/www/html \
     && chown -R www-data:www-data /var/www/app
 

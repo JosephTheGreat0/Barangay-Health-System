@@ -2,7 +2,7 @@
 require_once __DIR__ . '/auth.php';
 $user = currentUser();
 $permissions = require __DIR__ . '/../config/permissions.php';
-$allowedModules = $user ? ($user['role'] === 'admin' ? ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit','users'] : ($permissions[$user['role']] ?? [])) : [];
+$allowedModules = $user ? ($user['role'] === 'admin' ? ['patients','appointments','staff','payroll','financial','inventory','referral','reports','audit','created_account','analytics'] : ($permissions[$user['role']] ?? [])) : [];
 
 $navItems = [
     'patients' => ['label' => 'Patients', 'icon' => '♧', 'group' => 'Care'],
@@ -14,7 +14,8 @@ $navItems = [
     'financial' => ['label' => 'Financial', 'icon' => '◫', 'group' => 'Administration'],
     'reports' => ['label' => 'Reports & Insights', 'icon' => '▥', 'group' => 'Administration'],
     'audit' => ['label' => 'Audit Trail', 'icon' => '◷', 'group' => 'Administration'],
-    'users' => ['label' => 'User Management', 'icon' => '♙', 'group' => 'Administration'],
+    'created_account' => ['label' => 'Created Accounts', 'icon' => '◐', 'group' => 'Administration'],
+    'analytics' => ['label' => 'AI Peak-Hour Analytics', 'icon' => '◒', 'group' => 'Administration'],
 ];
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $isDashboard = $currentPath === '/' || $currentPath === '/index.php';
@@ -88,7 +89,18 @@ if ($user) {
             </div>
             <div class="topbar-actions">
                 <label class="global-search"><span>⌕</span><input type="search" id="tableSearch" placeholder="Search this page..." aria-label="Search visible records"><kbd>/</kbd></label>
-                <button type="button" class="icon-button theme-toggle" id="themeToggle" aria-label="Switch color theme" title="Switch theme"><span class="theme-glyph">☾</span></button>
+                
+<button
+    type="button"
+    class="icon-button theme-toggle"
+    id="themeToggle"
+    aria-label="Switch to dark mode"
+    aria-pressed="false"
+    title="Switch theme"
+>
+    <span class="theme-glyph" aria-hidden="true">☾</span>
+</button>
+
                 <div class="topbar-user"><span class="avatar avatar-small"><?= htmlspecialchars($initials) ?></span><span><?= htmlspecialchars($user['full_name']) ?></span></div>
             </div>
         </header>

@@ -1,0 +1,35 @@
+BHIMS PATIENT RECORD + DARK MODE UPDATE
+=======================================
+
+Included changes
+- Patient Directory now has a complete-details expander for every active patient.
+- Staff can submit a correction request for a patient field with a reason.
+- Existing patient data is not changed when a request is submitted.
+- Only an Admin can approve/reject requests, and an Admin cannot review their own request.
+- Approval applies the proposed value; rejection leaves the patient unchanged.
+- Requester can view their correction request status and Admin decision note.
+- Audit log records the correction request and decision without copying patient values into audit details.
+- Dark-mode toggle now has a click handler, updates the page theme, saves the preference in this browser, and restores it on page load.
+
+INSTALLATION (KEEP YOUR EXISTING DATABASE)
+1. Make a backup of your current database before updating.
+2. Extract this ZIP over your existing BHIMS project folder. Keep your existing .env file; this package does not include it.
+3. In PowerShell, from the project folder, apply the new migration:
+
+   Get-Content .\\database\\migrations\\009_patient_correction_requests.sql -Raw | docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+
+
+4. Rebuild and restart:
+
+   docker compose up -d --build
+
+5. Open http://localhost:8080/modules/patients/index.php and test with synthetic patient data first.
+6. Test dark mode, refresh the page, and navigate to another module to confirm the selected theme persists.
+
+IMPORTANT
+- Do not run docker compose down -v.
+- Do not replace or delete your .env file.
+- Do not import database/schema.sql into your existing database; it is for fresh installations.
+- The migration creates only the patient_correction_requests table. Existing patient records are preserved.
+- Patient correction requests should be tested using two separate Admin accounts. The requester cannot approve their own request.
+- This update is a development enhancement; complete privacy/security review and backup procedures before using real patient data.

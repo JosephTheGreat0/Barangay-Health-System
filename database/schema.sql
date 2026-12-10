@@ -114,13 +114,15 @@ CREATE TABLE appointments (
     queue_number INT,
     scheduled_date DATE NOT NULL,
     scheduled_time TIME,
+    arrived_at DATETIME NULL,
     assigned_staff_id INT NULL,
     status ENUM('waiting','in-consultation','completed','cancelled','no-show') DEFAULT 'waiting',
     created_by INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     FOREIGN KEY (assigned_staff_id) REFERENCES staff(id),
-    FOREIGN KEY (created_by) REFERENCES users(id)
+    FOREIGN KEY (created_by) REFERENCES users(id),
+    INDEX idx_appointments_arrived_at (arrived_at)
 );
 
 CREATE TABLE consultations (
@@ -250,3 +252,81 @@ INSERT INTO roles (name, description) VALUES
 ('bookkeeper', 'Financial management');
 
 -- No default administrator is seeded. Create one using database/create_admin.php (CLI only).
+
+
+-- Financial workflow tables (also available as migration 008 for existing installations)
+-- BHIMS Financial Controls: budgets, pre-approval requests and receipt-backed liquidation.
+-- Apply once to an existing database. Existing ledger rows are preserved.
+
+CREATE TABLE IF NOT EXISTS financial_budgets (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_name VARCHAR(120) NOT NULL,
+ category VARCHAR(100) NOT NULL,
+ allocated_amount DECIMAL(12,2) NOT NULL,
+ period_start DATE NOT NULL,
+ period_end DATE NOT NULL,
+ notes VARCHAR(500) NULL,
+ status ENUM('active','closed') NOT NULL DEFAULT 'active',
+ created_by INT NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_fin_budget_creator FOREIGN KEY (created_by) REFERENCES users(id),
+ INDEX idx_fin_budget_period (status, period_start, period_end)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS financial_expense_requests (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ budget_id INT NOT NULL,
+ requested_by INT NOT NULL,
+ item_description VARCHAR(180) NOT NULL,
+ vendor_name VARCHAR(150) NULL,
+ purpose TEXT NOT NULL,
+ quantity DECIMAL(10,2) NOT NULL DEFAULT 1,
+ estimated_unit_cost DECIMAL(12,2) NOT NULL,
+ requested_amount DECIMAL(12,2) NOT NULL,
+ status ENUM('submitted','approved','rejected','receipt_submitted','verified','cancelled') NOT NULL DEFAULT 'submitted',
+ admin_decision_by INT NULL,
+ admin_decision_at DATETIME NULL,
+ decision_note VARCHAR(500) NULL,
+ receipt_path VARCHAR(255) NULL,
+ receipt_original_name VARCHAR(180) NULL,
+ actual_amount DECIMAL(12,2) NULL,
+ liquidated_by INT NULL,
+ liquidated_at DATETIME NULL,
+ verified_by INT NULL,
+ verified_at DATETIME NULL,
+ ledger_transaction_id INT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_fin_req_budget FOREIGN KEY (budget_id) REFERENCES financial_budgets(id),
+ CONSTRAINT fk_fin_req_requester FOREIGN KEY (requested_by) REFERENCES users(id),
+ CONSTRAINT fk_fin_req_decider FOREIGN KEY (admin_decision_by) REFERENCES users(id),
+ CONSTRAINT fk_fin_req_liquidator FOREIGN KEY (liquidated_by) REFERENCES users(id),
+ CONSTRAINT fk_fin_req_verifier FOREIGN KEY (verified_by) REFERENCES users(id),
+ CONSTRAINT fk_fin_req_ledger FOREIGN KEY (ledger_transaction_id) REFERENCES financial_transactions(id),
+ INDEX idx_fin_req_status (status, created_at),
+ INDEX idx_fin_req_budget (budget_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- Patient correction requests (also available as migration 009 for existing databases)
+-- Patient correction requests: staff propose changes; a different Admin must review.
+CREATE TABLE IF NOT EXISTS patient_correction_requests (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    patient_id INT NOT NULL,
+    requested_by INT NOT NULL,
+    field_name VARCHAR(40) NOT NULL,
+    current_value TEXT NULL,
+    proposed_value TEXT NULL,
+    reason VARCHAR(1000) NOT NULL,
+    status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    reviewed_by INT NULL,
+    reviewed_at DATETIME NULL,
+    decision_note VARCHAR(500) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_patient_correction_patient FOREIGN KEY (patient_id) REFERENCES patients(id),
+    CONSTRAINT fk_patient_correction_requester FOREIGN KEY (requested_by) REFERENCES users(id),
+    CONSTRAINT fk_patient_correction_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id),
+    INDEX idx_patient_correction_status (status, created_at),
+    INDEX idx_patient_correction_requester (requested_by, created_at),
+    INDEX idx_patient_correction_patient (patient_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

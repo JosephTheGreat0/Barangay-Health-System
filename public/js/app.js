@@ -1,4 +1,5 @@
 (function () {
+    'use strict';
     var root = document.documentElement;
     var toggle = document.getElementById('navToggle');
     var nav = document.getElementById('sideNav');
@@ -6,23 +7,29 @@
     var themeButton = document.getElementById('themeToggle');
     var search = document.getElementById('tableSearch');
 
-    // Theme preference is stored locally in this browser only.
+    function setTheme(theme) {
+        var selected = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', selected);
+        try { localStorage.setItem('bhims-theme', selected); } catch (e) {}
+        if (themeButton) {
+            var dark = selected === 'dark';
+            themeButton.innerHTML = '<span class="theme-glyph" aria-hidden="true">' + (dark ? '☀' : '☾') + '</span>';
+            themeButton.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            themeButton.setAttribute('aria-pressed', dark ? 'true' : 'false');
+            themeButton.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0d1724' : '#f4f7fb');
+    }
+
     var savedTheme = null;
     try { savedTheme = localStorage.getItem('bhims-theme'); } catch (e) {}
-    if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
-    function updateThemeIcon() {
-        if (!themeButton) return;
-        var dark = root.getAttribute('data-theme') === 'dark';
-        themeButton.innerHTML = '<span class="theme-glyph">' + (dark ? '☀' : '☾') + '</span>';
-        themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    setTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    if (themeButton) {
+        themeButton.addEventListener('click', function () {
+            setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
     }
-    updateThemeIcon();
-    if (themeButton) themeButton.addEventListener('click', function () {
-        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        try { localStorage.setItem('bhims-theme', next); } catch (e) {}
-        updateThemeIcon();
-    });
 
     function closeNav() {
         if (nav) nav.classList.remove('open');
@@ -37,14 +44,13 @@
         nav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeNav); });
     }
 
-    // Quick client-side filtering for the visible data tables; no data is sent anywhere.
     if (search) {
         search.addEventListener('input', function () {
             var query = search.value.trim().toLowerCase();
             document.querySelectorAll('.table-wrap table').forEach(function (table) {
                 table.querySelectorAll('tr').forEach(function (row, index) {
                     if (index === 0) return;
-                    row.hidden = query && !row.textContent.toLowerCase().includes(query);
+                    row.hidden = !!query && !row.textContent.toLowerCase().includes(query);
                 });
             });
         });
@@ -57,8 +63,9 @@
             }
         });
     }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form && form.dataset.confirm && !window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
 })();
-document.addEventListener('submit', function (event) {
-    var form = event.target;
-    if (form && form.dataset.confirm && !window.confirm(form.dataset.confirm)) event.preventDefault();
-});

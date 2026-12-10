@@ -1,7 +1,10 @@
 {
   "require": {
     "php": ">=8.2",
-    "phpmailer/phpmailer": "^6.9"
+    "phpmailer/phpmailer": "^7.4.1"
   },
-  "config": {"allow-plugins": {}, "sort-packages": true}
+  "config": {
+    "allow-plugins": {},
+    "sort-packages": true
+  }
 }
